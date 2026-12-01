@@ -36,13 +36,13 @@
 </head>
 <body class="auth-locked">
 <section id="authGate" class="auth-gate"><article class="auth-card"><div class="logo">★</div><h1>Rotina &amp; Conquistas</h1><p>Entre com sua conta Google para acessar o painel familiar.</p><button id="googleLoginButton" class="google-login">Entrar com Google</button><p id="authMessage" class="auth-error" hidden></p></article></section>
-<div id="authUser" class="auth-user" hidden><span id="authEmail"></span><button id="signOutButton">Sair</button></div>
+<div id="authUser" class="auth-user" hidden><button id="signOutButton">Sair</button></div>
 <script>
 const SUPABASE_URL='https://ztvpfhsjtrcsfydbzldi.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_rWtgjP1o544lqca8OxEEDA_GUP0t1uf';
 const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
-const authGate=document.getElementById('authGate'),authMessage=document.getElementById('authMessage'),authUser=document.getElementById('authUser'),authEmail=document.getElementById('authEmail');
-function applyAuth(session){const logged=!!session;document.body.classList.toggle('auth-locked',!logged);authGate.hidden=logged;authUser.hidden=!logged;if(logged)authEmail.textContent=session.user.email||'Conta Google'}
+const authGate=document.getElementById('authGate'),authMessage=document.getElementById('authMessage'),authUser=document.getElementById('authUser');
+function applyAuth(session){const logged=!!session;document.body.classList.toggle('auth-locked',!logged);authGate.hidden=logged;authUser.hidden=!logged}
 async function startGoogleLogin(){authMessage.hidden=true;const {error}=await supabaseClient.auth.signInWithOAuth({provider:'google',options:{redirectTo:window.location.origin+window.location.pathname}});if(error){authMessage.textContent='Não foi possível iniciar o login: '+error.message;authMessage.hidden=false}}
 document.getElementById('googleLoginButton').addEventListener('click',startGoogleLogin);document.getElementById('signOutButton').addEventListener('click',()=>supabaseClient.auth.signOut());supabaseClient.auth.onAuthStateChange((_event,session)=>applyAuth(session));supabaseClient.auth.getSession().then(({data:{session}})=>applyAuth(session));
 </script>
