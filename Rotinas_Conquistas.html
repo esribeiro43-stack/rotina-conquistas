@@ -1,4 +1,38 @@
 <script>window.addEventListener('load',()=>{const byEmail={'helobandr@gmail.com':'younger','emybandr@gmail.com':'older'},byId={'36470376-4b9d-46a9-bea7-40188d8b2bb1':'younger','5061ec14-e446-4727-b771-55fd91d31f5d':'older'};const scope=key=>{if(!key)return;window.remoteChildKey=key;window.current=key;window.isAdmin=false;const paint=()=>document.querySelectorAll('.child-switch .child').forEach(e=>{const show=e.dataset.child===key;e.hidden=!show;e.style.display=show?'':'none'});paint();new MutationObserver(paint).observe(document.body,{childList:true,subtree:true});setInterval(paint,1000)};supabaseClient.auth.getSession().then(async({data:{session}})=>{if(!session)return;const u=session.user||{},email=String(u.email||u.user_metadata?.email||u.identities?.[0]?.identity_data?.email||'').trim().toLowerCase();let key=byEmail[email];try{const r=await supabaseClient.from('family_members').select('role,child_id').eq('user_id',u.id).maybeSingle();if(r.data?.role==='admin')return;key=byId[r.data?.child_id]||key}catch(e){}if(key)scope(key)});});</script><!doctype html>
++<script>
+window.addEventListener('load',()=>{
+  const defaults={minPercent:80,baseValue:20,bonusPercent:90,bonusValue:10,title:'Conquista financeira mensal',description:'Avaliação baseada na constância, não na perfeição.'};
+  data.financial={...defaults,...(data.financial||{})};
+  const money=v=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+  const card=()=>document.querySelector('#rewards .grid article:first-child');
+  function ensureFinancialPanel(){
+    const c=card(); if(!c||document.getElementById('financialConfig'))return;
+    const panel=document.createElement('div');panel.id='financialConfig';panel.className='financial-config';
+    panel.innerHTML='<h4>Configuração financeira</h4><p class="note">Somente administradores. Os valores são recalculados automaticamente conforme as tarefas do mês.</p><div class="financial-fields"><label>Título<input data-financial-key="title"></label><label>Descrição<input data-financial-key="description"></label><label>Meta mínima (%)<input type="number" min="0" max="100" data-financial-key="minPercent"></label><label>Valor da meta (R$)<input type="number" min="0" step="0.01" data-financial-key="baseValue"></label><label>Meta do bônus (%)<input type="number" min="0" max="100" data-financial-key="bonusPercent"></label><label>Valor do bônus (R$)<input type="number" min="0" step="0.01" data-financial-key="bonusValue"></label></div><button class="save" id="financialSave">Salvar configuração financeira</button>';
+    c.append(panel);
+    panel.querySelectorAll('[data-financial-key]').forEach(input=>input.addEventListener('change',()=>{const key=input.dataset.financialKey;data.financial[key]=input.type==='number'?Number(input.value):input.value;saveData(false);renderFinancial();queueRemoteSync?.()}));
+    document.getElementById('financialSave').onclick=()=>{saveData();queueRemoteSync?.();renderFinancial()};
+  }
+  function renderFinancial(){
+    const cfg=data.financial,c=card();if(!c)return;
+    c.querySelector('h3').textContent=cfg.title;c.querySelector('.card-head .sub').textContent=cfg.description;
+    const rows=c.querySelectorAll('.metric'),p=Number(document.getElementById('monthPercent')?.textContent.replace('%',''))||0;
+    if(rows[1]){rows[1].querySelector('span').textContent='Base (a partir de '+cfg.minPercent+'%)';rows[1].querySelector('strong').textContent=money(p>=cfg.minPercent?cfg.baseValue:cfg.baseValue*p/Math.max(1,cfg.minPercent))}
+    if(rows[2]){rows[2].querySelector('span').textContent='Bônus de autonomia ('+cfg.bonusPercent+'%+)';rows[2].querySelector('strong').textContent='+ '+money(p>=cfg.bonusPercent?cfg.bonusValue:0)}
+    const panel=document.getElementById('financialConfig');if(panel){panel.hidden=!isAdmin;panel.querySelectorAll('[data-financial-key]').forEach(input=>{input.value=cfg[input.dataset.financialKey];input.disabled=!isAdmin})}
+  }
+  const oldUpdateRewards=updateRewards;
+  updateRewards=function(){oldUpdateRewards();const cfg=data.financial,p=Number(document.getElementById('monthPercent')?.textContent.replace('%',''))||0,base=p>=cfg.minPercent?Number(cfg.baseValue):Number(cfg.baseValue)*p/Math.max(1,Number(cfg.minPercent)),bonus=p>=cfg.bonusPercent?Number(cfg.bonusValue):0;if(document.getElementById('projected'))document.getElementById('projected').textContent=money(base+bonus);renderFinancial()};
+  const oldRecordToday=recordToday;
+  recordToday=function(){const s=data.status[current]||[],done=s.filter(v=>v===true).length;data.history[current]=data.history[current]||{};data.history[current][todayKey()]={done,total:data.tasks[current].length};localStorage.setItem('rotina-familiar',JSON.stringify(data))};
+  const style=document.createElement('style');style.textContent='.financial-config{margin-top:18px;padding:14px;border:1px solid #e7e3ff;border-radius:12px;background:#faf9ff}.financial-config h4{margin:0;color:var(--purple)}.financial-fields{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:12px 0}.financial-fields label{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:800;color:var(--muted)}.financial-fields input{border:1px solid var(--line);border-radius:8px;padding:8px;background:#fff;color:var(--ink)}@media(max-width:760px){.financial-fields{grid-template-columns:1fr}}';document.head.append(style);
+  ensureFinancialPanel();renderFinancial();
+  let remoteFinancialLoaded=false;
+  async function loadFinancialRemote(){if(remoteFinancialLoaded||!remoteReady||!remoteChildren)return;remoteFinancialLoaded=true;try{const ids=Object.values(remoteChildren).map(x=>x.id),r=await supabaseClient.from('screen_settings').select('app_limits').in('child_id',ids);const remote=(r.data||[]).map(x=>x.app_limits?.financial).find(Boolean);if(remote){data.financial={...defaults,...remote};saveData(false);renderFinancial();updateRewards()}}catch(e){console.warn('Falha ao carregar configuração financeira',e)}}
+  const oldSync=syncCurrentState;syncCurrentState=async function(){await oldSync();if(!remoteReady)return;try{for(const key of Object.keys(remoteChildren)){const child=remoteChildren[key];await supabaseClient.from('screen_settings').upsert({child_id:child.id,daily_limit_minutes:data.screen[key],app_limits:{apps:data.screenApps[key]||[],protected:data.protectedTimes[key]||[],financial:data.financial}},{onConflict:'child_id'})}}catch(e){console.warn('Falha ao salvar configuração financeira',e)}};
+  setInterval(loadFinancialRemote,1000);setInterval(renderFinancial,1000);
+});
+</script>
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
