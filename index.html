@@ -374,3 +374,28 @@ window.ensureDynamic=function(){
 })();
 </script>
 \n<script>(function(){let editing=null,restoring=false;const selector='#rewards .mission-name',fields=()=>Array.from(document.querySelectorAll(selector)),isField=el=>el&&el.matches&&el.matches(selector),restore=()=>{if(!editing||restoring)return;const f=fields()[editing.index];if(!f)return;if(f.value!==editing.value)f.value=editing.value;if(document.activeElement!==f){restoring=true;f.focus();f.setSelectionRange(f.value.length,f.value.length);restoring=false}};document.addEventListener('focusin',e=>{if(isField(e.target)){editing={index:fields().indexOf(e.target),value:e.target.value};window.missionDirty=true}else if(editing&&!restoring)editing=null},true);document.addEventListener('input',e=>{if(!isField(e.target)||!editing)return;editing.value=e.target.value;editing.index=fields().indexOf(e.target);window.missionDirty=true},true);new MutationObserver(restore).observe(document.body,{childList:true,subtree:true});setInterval(restore,25)})()</script>
+\n<script>
+(function(){
+  const safe=async function(){
+    if(!remoteReady||!remoteChildren)return;
+    try{
+      for(const key of remoteScopeKeys()){
+        const child=remoteChildren[key],ids=(remoteTaskIds[key]||[]).filter(Boolean);
+        for(const [day,dayData] of Object.entries(data.daily||{})){
+          const statuses=dayData[key]||[];
+          for(let i=0;i<Math.min(statuses.length,ids.length);i++){
+            if(typeof statuses[i]!=='boolean')continue;
+            const result=await supabaseClient.from('daily_task_status').upsert({
+              child_id:child.id,task_id:ids[i],day,
+              status:statuses[i]?'completed':'not_completed',
+              updated_at:new Date().toISOString()
+            },{onConflict:'child_id,task_id,day'});
+            if(result.error)throw result.error;
+          }
+        }
+      }
+    }catch(error){console.error('Falha ao sincronizar status seguro',error)}
+  };
+  window.addEventListener('load',()=>setTimeout(()=>{if(typeof syncCurrentState==='function')syncCurrentState=safe},800));
+})();
+</script>
