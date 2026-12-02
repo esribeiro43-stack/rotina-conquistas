@@ -36,6 +36,7 @@
 <style>.screen-stepper{display:flex;align-items:center;justify-content:flex-end;gap:6px}.screen-step{width:30px;height:30px;border-radius:8px;background:var(--purple2);color:var(--purple);font-weight:900;font-size:18px;line-height:1}.screen-step:disabled{opacity:.45;cursor:not-allowed}.screen-app-value{min-width:62px;text-align:center;font-size:13px}</style>
 <style>.protected-field{border:1px solid transparent;background:transparent;color:inherit;font:inherit;padding:5px 6px;border-radius:7px}.protected-field:not(:disabled){border-color:var(--line);background:#fff}.protected-label{flex:1;min-width:0}.protected-value{max-width:150px;text-align:right;font-weight:800}.protected-field:disabled{opacity:1}</style>
 <style>.mission-field{border:1px solid transparent;background:transparent;color:inherit;font:inherit;padding:6px;border-radius:7px}.mission-field:not(:disabled){border-color:var(--line);background:#fff}.task input.mission-name{width:auto;min-width:180px;flex:1 1 220px;appearance:auto;font-weight:700}.mission-stepper{display:flex;align-items:center;gap:5px;margin-left:auto;flex:none}.mission-reward{min-width:58px;text-align:center;color:var(--green);font-size:13px}@media(max-width:760px){.task input.mission-name{min-width:0;flex:1 1 180px;font-size:14px}.mission-stepper{margin-left:0}}</style>
+<style>.app-controls{display:flex;gap:8px;align-items:center;margin-left:auto}.app-action{padding:9px 12px;border:1px solid #d9d5f6;border-radius:10px;background:#f7f5ff;color:#5545c4;font-weight:800;font-size:12px}.app-action.update{background:#5545c4;color:#fff;border-color:#5545c4}@media(max-width:760px){.app-controls{width:100%;margin-left:48px;order:3}.app-action{flex:1}.topbar{flex-wrap:wrap}}</style>
 </head>
 <body class="auth-locked">
 <section id="authGate" class="auth-gate"><article class="auth-card"><div class="logo">★</div><h1>Rotina &amp; Conquistas</h1><p>Entre com sua conta Google para acessar o painel familiar.</p><button id="googleLoginButton" class="google-login">Entrar com Google</button><p id="authMessage" class="auth-error" hidden></p></article></section>
@@ -50,7 +51,7 @@ async function startGoogleLogin(){authMessage.hidden=true;const {error}=await su
 document.getElementById('googleLoginButton').addEventListener('click',startGoogleLogin);document.getElementById('signOutButton').addEventListener('click',()=>supabaseClient.auth.signOut());supabaseClient.auth.onAuthStateChange((_event,session)=>applyAuth(session));supabaseClient.auth.getSession().then(({data:{session}})=>applyAuth(session));
 </script>
 <main class="app">
-  <header class="topbar"><div class="brand"><div class="logo">★</div><div><p class="eyebrow">Painel familiar</p><h1>Rotina & Conquistas</h1></div></div><div class="date" id="today"></div><button class="save" onclick="saveData()">Salvar agora</button></header>
+  <header class="topbar"><div class="brand"><div class="logo">★</div><div><p class="eyebrow">Painel familiar</p><h1>Rotina & Conquistas</h1></div></div><div class="app-controls"><button class="app-action" id="installAppButton" hidden>Instalar aplicativo</button><button class="app-action update" id="updateAppButton" hidden>Atualizar aplicativo</button></div><div class="date" id="today"></div><button class="save" onclick="saveData()">Salvar agora</button></header>
   <section class="hero"><div><h2>Pequenos hábitos, grandes conquistas.</h2><p>Acompanhe responsabilidades, reconheça a autonomia e combine o tempo de tela com cada filha — sem comparações.</p></div><div class="hero-mark">✦</div></section>
   <nav class="tabs"><button class="tab active" data-tab="routine">Rotina de hoje</button><button class="tab" data-tab="rewards">Conquistas</button><button class="tab" data-tab="screen">Tempo de tela</button><button class="tab" data-tab="settings">Configurações</button></nav>
   <section id="routine" class="view active">
@@ -147,7 +148,21 @@ supabaseClient.auth.onAuthStateChange((_event,session)=>{if(session)bootstrapRem
   const childScopeRender=render;render=function(){if(!isAdmin&&remoteChildKey)current=remoteChildKey;childScopeRender();document.querySelectorAll('.child-switch .child').forEach(element=>element.hidden=!isAdmin&&element.dataset.child!==remoteChildKey)};
   async function refreshChildScope(session){if(!session)return;const membership=await supabaseClient.from('family_members').select('role,child_id').eq('user_id',session.user.id).maybeSingle();if(membership.error)return;remoteRole=membership.data?.role||'child';remoteChildId=membership.data?.child_id||null;remoteChildKey=remoteChildId===remoteChildren.younger?.id?'younger':remoteChildId===remoteChildren.older?.id?'older':null;isAdmin=remoteRole==='admin';if(!isAdmin&&remoteChildKey)current=remoteChildKey;render()}
   supabaseClient.auth.onAuthStateChange((_event,session)=>refreshChildScope(session));supabaseClient.auth.getSession().then(({data:{session}})=>refreshChildScope(session));setInterval(()=>{if(!isAdmin&&remoteChildId&&remoteChildren.younger&&remoteChildren.older){const resolvedKey=remoteChildId===remoteChildren.younger.id?'younger':remoteChildId===remoteChildren.older.id?'older':null;if(resolvedKey&&(remoteChildKey!==resolvedKey||current!==resolvedKey)){remoteChildKey=resolvedKey;current=resolvedKey;render()}}},500);
+  let deferredInstallPrompt=null;
+  const installAppButton=document.getElementById('installAppButton');
+  const updateAppButton=document.getElementById('updateAppButton');
+  window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();deferredInstallPrompt=event;installAppButton.hidden=false});
+  installAppButton?.addEventListener('click',async()=>{if(!deferredInstallPrompt)return;deferredInstallPrompt.prompt();await deferredInstallPrompt.userChoice;deferredInstallPrompt=null;installAppButton.hidden=true});
+  window.addEventListener('appinstalled',()=>{deferredInstallPrompt=null;if(installAppButton)installAppButton.hidden=true;showAppToast('Aplicativo instalado com sucesso.')});
   if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js'));
+    window.addEventListener('load', async()=>{
+      const registration=await navigator.serviceWorker.register('./service-worker.js');
+      const showUpdate=()=>{if(updateAppButton)updateAppButton.hidden=false};
+      if(registration.waiting)showUpdate();
+      registration.addEventListener('updatefound',()=>{const worker=registration.installing;if(!worker)return;worker.addEventListener('statechange',()=>{if(worker.state==='installed'&&navigator.serviceWorker.controller)showUpdate()})});
+      updateAppButton?.addEventListener('click',()=>{if(registration.waiting)registration.waiting.postMessage({type:'SKIP_WAITING'})});
+      navigator.serviceWorker.addEventListener('controllerchange',()=>window.location.reload());
+      setInterval(()=>registration.update().catch(()=>{}),60000);
+    });
   }
 </script></body></html>

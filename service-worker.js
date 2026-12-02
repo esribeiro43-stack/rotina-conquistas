@@ -1,5 +1,8 @@
-const CACHE_NAME = 'rotina-conquistas-v20';
+const CACHE_NAME = 'rotina-conquistas-v21';
 const APP_SHELL = ['./','./index.html','./Rotinas_Conquistas.html','./manifest.webmanifest','./icon-192.svg','./icon-512.svg'];
+self.addEventListener('message', event => {
+  if (event.data?.type === 'SKIP_WAITING') self.skipWaiting();
+});
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)));
