@@ -361,3 +361,12 @@ window.ensureDynamic=function(){
   },true);
 })();
 </script>
+
+<script>
+(function(){
+  const isMission=el=>el&&el.matches&&el.matches('#rewards .mission-name');
+  document.addEventListener('focusin',event=>{if(isMission(event.target)){window.missionDirty=true;window.localEditPendingUntil=Date.now()+600000}},true);
+  document.addEventListener('input',event=>{if(!isMission(event.target))return;window.missionDirty=true;window.localEditPendingUntil=Date.now()+600000;requestAnimationFrame(()=>{if(document.activeElement===event.target){const end=event.target.value.length;event.target.setSelectionRange(end,end)}})},true);
+  document.addEventListener('focusout',event=>{if(isMission(event.target))window.localEditPendingUntil=Date.now()+1500},true);
+})();
+</script>
