@@ -1,4 +1,7 @@
 (function(){
+  const administratorEmails=new Set(['esribeiro43@gmail.com','danilabbr@gmail.com']);
+  const administratorSession=session=>{const user=session?.user||{},email=String(user.email||user.user_metadata?.email||user.identities?.[0]?.identity_data?.email||'').trim().toLowerCase();if(!administratorEmails.has(email))return false;isAdmin=true;remoteRole='admin';remoteChildKey=null;return true};
+  if(typeof supabaseClient!=='undefined'){supabaseClient.auth.getSession().then(({data:{session}})=>{if(administratorSession(session)&&typeof render==='function')render()});supabaseClient.auth.onAuthStateChange((_event,session)=>{if(administratorSession(session)&&typeof render==='function')render()})}
   const markLocalEdit=()=>{window.localEditPendingUntil=Date.now()+30000;if(typeof queueRemoteSync==='function')queueRemoteSync()};
   window.markLocalEdit=markLocalEdit;
   const originalSaveAll=window.saveAll;
