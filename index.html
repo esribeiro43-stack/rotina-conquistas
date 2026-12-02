@@ -364,9 +364,12 @@ window.ensureDynamic=function(){
 
 <script>
 (function(){
-  let keeper=null;
-  const isMission=el=>el&&el.matches&&el.matches('#rewards .mission-name');
-  document.addEventListener('focusin',event=>{if(!isMission(event.target))return;clearInterval(keeper);keeper=setInterval(()=>{const f=document.activeElement;if(isMission(f)){const end=f.value.length;if(f.selectionStart!==end||f.selectionEnd!==end)f.setSelectionRange(end,end)}},10)},true);
-  document.addEventListener('focusout',event=>{if(isMission(event.target)){clearInterval(keeper);keeper=null}},true);
+  const oldRender=window.render;
+  if(typeof oldRender!=='function')return;
+  window.render=function(){
+    const active=document.activeElement;
+    if(active&&active.matches&&active.matches('#rewards .mission-name'))return;
+    return oldRender.apply(this,arguments);
+  };
 })();
 </script>
