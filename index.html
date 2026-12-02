@@ -1,4 +1,4 @@
-<!doctype html>
+<script>window.addEventListener('load',()=>{const byEmail={'helobandr@gmail.com':'younger','emybandr@gmail.com':'older'},byId={'36470376-4b9d-46a9-bea7-40188d8b2bb1':'younger','5061ec14-e446-4727-b771-55fd91d31f5d':'older'};const scope=key=>{if(!key)return;window.remoteChildKey=key;window.current=key;window.isAdmin=false;const paint=()=>document.querySelectorAll('.child-switch .child').forEach(e=>{const show=e.dataset.child===key;e.hidden=!show;e.style.display=show?'':'none'});paint();new MutationObserver(paint).observe(document.body,{childList:true,subtree:true});setInterval(paint,1000)};supabaseClient.auth.getSession().then(async({data:{session}})=>{if(!session)return;const u=session.user||{},email=String(u.email||u.user_metadata?.email||u.identities?.[0]?.identity_data?.email||'').trim().toLowerCase();let key=byEmail[email];try{const r=await supabaseClient.from('family_members').select('role,child_id').eq('user_id',u.id).maybeSingle();if(r.data?.role==='admin')return;key=byId[r.data?.child_id]||key}catch(e){}if(key)scope(key)});});</script><!doctype html>
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
