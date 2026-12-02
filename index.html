@@ -329,3 +329,14 @@ window.addEventListener('load',()=>{
   },true);
 })();
 </script>
+<script>
+window.ensureDynamic=function(){
+  data.missionConfig=data.missionConfig||{};data.missions=data.missions||{};
+  for(const key of ['younger','older']){
+    if(!Array.isArray(data.missionConfig[key]))data.missionConfig[key]=[];
+    if(!Array.isArray(data.missions[key]))data.missions[key]=[];
+    while(data.missions[key].length<data.missionConfig[key].length)data.missions[key].push(false);
+    data.missions[key]=data.missions[key].slice(0,data.missionConfig[key].length);
+  }
+};
+</script>
