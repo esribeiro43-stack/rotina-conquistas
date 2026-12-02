@@ -340,3 +340,14 @@ window.ensureDynamic=function(){
   }
 };
 </script>
+<script>
+(function(){
+  document.addEventListener('focusin',event=>{if(event.target.matches('#rewards .mission-name'))window.missionDirty=true},true);
+  document.addEventListener('input',event=>{
+    const field=event.target;
+    if(!field.matches('#rewards .mission-name'))return;
+    const fields=[...document.querySelectorAll('#rewards .mission-name')],index=fields.indexOf(field);
+    if(index>=0&&data.missionConfig?.[current]?.[index]){data.missionConfig[current][index][0]=field.value;window.missionDirty=true}
+  },true);
+})();
+</script>
