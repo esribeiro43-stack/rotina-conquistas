@@ -1,8 +1,8 @@
 (function(){
-  const markLocalEdit=()=>{window.localEditPendingUntil=Date.now()+10000;if(typeof queueRemoteSync==='function')queueRemoteSync()};
+  const markLocalEdit=()=>{window.localEditPendingUntil=Date.now()+30000;if(typeof queueRemoteSync==='function')queueRemoteSync()};
   window.markLocalEdit=markLocalEdit;
   const originalSaveAll=window.saveAll;
-  if(originalSaveAll)window.saveAll=function(){document.querySelectorAll('#tasks .task-edit').forEach((field,index)=>{if(!draftTasks[current]?.[index])return;draftTasks[current][index][field.classList.contains('time-edit')?0:1]=field.value});const result=originalSaveAll();markLocalEdit();return result};
+  if(originalSaveAll)window.saveAll=function(){document.querySelectorAll('#tasks .task-edit').forEach((field,index)=>{if(!draftTasks[current]?.[index])return;draftTasks[current][index][field.classList.contains('time-edit')?0:1]=field.value});markLocalEdit();const result=originalSaveAll();if(typeof queueRemoteSync==='function')queueRemoteSync();return result};
   document.addEventListener('input',event=>{if(event.target.matches('#tasks .task-edit,#screen .screen-app-field,#screen .protected-field,#financialConfig input,#settings input'))markLocalEdit()});
   document.addEventListener('change',event=>{if(event.target.matches('#screen .screen-app-field,#screen .protected-field,#financialConfig input,#settings input'))markLocalEdit()});
   data.familySettings=data.familySettings||{homeworkTime:'17:00',monthlyMax:30};
