@@ -364,9 +364,9 @@ window.ensureDynamic=function(){
 
 <script>
 (function(){
+  let keeper=null;
   const isMission=el=>el&&el.matches&&el.matches('#rewards .mission-name');
-  document.addEventListener('focusin',event=>{if(isMission(event.target)){window.missionDirty=true;window.localEditPendingUntil=Date.now()+600000}},true);
-  document.addEventListener('input',event=>{if(!isMission(event.target))return;window.missionDirty=true;window.localEditPendingUntil=Date.now()+600000;requestAnimationFrame(()=>{if(document.activeElement===event.target){const end=event.target.value.length;event.target.setSelectionRange(end,end)}})},true);
-  document.addEventListener('focusout',event=>{if(isMission(event.target))window.localEditPendingUntil=Date.now()+1500},true);
+  document.addEventListener('focusin',event=>{if(!isMission(event.target))return;clearInterval(keeper);keeper=setInterval(()=>{const f=document.activeElement;if(isMission(f)){const end=f.value.length;if(f.selectionStart!==end||f.selectionEnd!==end)f.setSelectionRange(end,end)}},10)},true);
+  document.addEventListener('focusout',event=>{if(isMission(event.target)){clearInterval(keeper);keeper=null}},true);
 })();
 </script>
