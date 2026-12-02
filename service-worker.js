@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rotina-conquistas-v17';
+const CACHE_NAME = 'rotina-conquistas-v18';
 const APP_SHELL = ['./','./index.html','./Rotinas_Conquistas.html','./manifest.webmanifest','./icon-192.svg','./icon-512.svg'];
 
 self.addEventListener('install', event => {
