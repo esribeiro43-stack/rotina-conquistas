@@ -293,3 +293,28 @@ window.addEventListener('load',()=>{
   setInterval(()=>{if(window.remoteReady)window.loadDynamicMissions?.()},8000);
 })();
 </script>
+<script>
+(function(){
+  window.missionDirty=false;
+  const mark=()=>{window.missionDirty=true};
+  document.addEventListener('click',event=>{if(event.target.closest('#missionAdd,.mission-stepper,.delete'))mark()});
+  document.addEventListener('change',event=>{if(event.target.closest('.mission-field'))mark()});
+  window.syncDynamicMissions=async function(){
+    if(!window.remoteReady||!window.remoteChildren)return;
+    for(const key of ['younger','older']){
+      const child=remoteChildren[key],config=data.missionConfig?.[key]||[],states=data.missions?.[key]||[];
+      const old=await supabaseClient.from('missions').select('id').eq('child_id',child.id).eq('day',selectedDate);
+      if(old.error)continue;
+      for(const row of old.data||[])await supabaseClient.from('missions').delete().eq('id',row.id);
+      for(let i=0;i<config.length;i++){
+        const item=config[i],payload={child_id:child.id,title:String(item[0]||'Nova missão'),reward_minutes:Number(item[1])||0,day:selectedDate,completed:!!states[i],updated_at:new Date().toISOString()};
+        await supabaseClient.from('missions').insert(payload);
+      }
+    }
+    window.missionDirty=false;
+  };
+  const originalLoad=window.loadDynamicMissions;
+  window.loadDynamicMissions=async function(){if(window.missionDirty)return;return originalLoad?.apply(this,arguments)};
+  setTimeout(()=>{const add=document.getElementById('missionAdd');if(add)add.addEventListener('click',mark);},500);
+})();
+</script>
