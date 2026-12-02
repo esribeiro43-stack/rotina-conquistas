@@ -351,3 +351,14 @@ window.ensureDynamic=function(){
   },true);
 })();
 </script>
+
+<script>
+(function(){
+  const original=window.renderMissionConfig;
+  window.renderMissionConfig=function(){
+    const active=document.activeElement;
+    if(active&&active.matches&&active.matches('#rewards .mission-name'))return;
+    return original?.apply(this,arguments);
+  };
+})();
+</script>
