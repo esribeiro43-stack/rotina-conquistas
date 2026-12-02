@@ -231,3 +231,65 @@ window.addEventListener('load',()=>{
   }
 });
 </script>
+<script>
+(function(){
+  const missionCard=()=>document.querySelector('#rewards .grid article:nth-child(2)');
+  const ensureDynamic=()=>{
+    data.missionConfig=data.missionConfig||{};data.missions=data.missions||{};
+    for(const key of ['younger','older']){
+      if(!Array.isArray(data.missionConfig[key]))data.missionConfig[key]=[];
+      if(!Array.isArray(data.missions[key]))data.missions[key]=[];
+      while(data.missions[key].length<data.missionConfig[key].length)data.missions[key].push(false);
+      data.missions[key]=data.missions[key].slice(0,data.missionConfig[key].length);
+    }
+  };
+  window.syncDynamicMissions=async function(){
+    if(!window.remoteReady||!window.remoteChildren)return;
+    for(const key of ['younger','older']){
+      const child=remoteChildren[key],config=data.missionConfig[key]||[],chosen=new Set(config.map(x=>String(x[0])));
+      const existing=await supabaseClient.from('missions').select('id,title').eq('child_id',child.id).eq('day',selectedDate);
+      for(const row of existing.data||[])if(!chosen.has(String(row.title)))await supabaseClient.from('missions').delete().eq('id',row.id);
+      for(let i=0;i<config.length;i++){
+        const item=config[i],found=(existing.data||[]).find(row=>String(row.title)===String(item[0]));
+        const payload={child_id:child.id,title:String(item[0]||'Nova missão'),reward_minutes:Number(item[1])||0,day:selectedDate,completed:!!data.missions[key][i],updated_at:new Date().toISOString()};
+        if(found)await supabaseClient.from('missions').update(payload).eq('id',found.id);else await supabaseClient.from('missions').insert(payload);
+      }
+    }
+  };
+  window.loadDynamicMissions=async function(){
+    if(!window.remoteReady||!window.remoteChildren)return;
+    for(const key of ['younger','older']){
+      const result=await supabaseClient.from('missions').select('*').eq('child_id',remoteChildren[key].id).eq('day',selectedDate).order('created_at',{ascending:true});
+      if(result.error)continue;
+      data.missionConfig[key]=(result.data||[]).map(row=>[row.title,Number(row.reward_minutes)||0]);
+      data.missions[key]=(result.data||[]).map(row=>!!row.completed);
+    }
+    ensureDynamic();renderMissionConfig();
+  };
+  window.renderMissionConfig=function(){
+    ensureDynamic();const card=missionCard();if(!card)return;const config=data.missionConfig[current]||[],states=data.missions[current]||[];
+    card.querySelectorAll('.task').forEach(row=>row.remove());
+    const anchor=card.querySelector('#missionSave')||card.querySelector('.note');
+    config.forEach((item,index)=>{
+      const row=document.createElement('div');row.className='task';
+      const check=document.createElement('input');check.type='checkbox';check.checked=!!states[index];check.disabled=!isAdmin;check.onchange=()=>{states[index]=check.checked;saveData(false);syncDynamicMissions?.()};
+      const name=document.createElement('input');name.className='mission-field mission-name';name.value=item[0]||'Nova missão';name.disabled=!isAdmin;name.onchange=()=>{item[0]=name.value.trim()||'Nova missão';saveData(false);syncDynamicMissions?.()};
+      const stepper=document.createElement('div');stepper.className='mission-stepper';
+      const minus=document.createElement('button');minus.type='button';minus.className='screen-step';minus.textContent='−';minus.disabled=!isAdmin;minus.onclick=()=>{item[1]=Math.max(0,Number(item[1]||0)-5);renderMissionConfig();saveData(false);syncDynamicMissions?.()};
+      const reward=document.createElement('strong');reward.className='mission-reward';reward.textContent='+'+(Number(item[1])||0)+' min';
+      const plus=document.createElement('button');plus.type='button';plus.className='screen-step';plus.textContent='+';plus.disabled=!isAdmin;plus.onclick=()=>{item[1]=Math.min(240,Number(item[1]||0)+5);renderMissionConfig();saveData(false);syncDynamicMissions?.()};
+      const del=document.createElement('button');del.type='button';del.className='delete';del.textContent='×';del.hidden=!isAdmin;del.title='Excluir missão';del.onclick=()=>{if(!confirm('Excluir esta missão?'))return;config.splice(index,1);states.splice(index,1);saveData(false);renderMissionConfig();syncDynamicMissions?.()};
+      stepper.append(minus,reward,plus);row.append(check,name,stepper,del);card.insertBefore(row,anchor||null);
+    });
+    let add=document.getElementById('missionAdd');if(!add){add=document.createElement('button');add.id='missionAdd';add.className='add';add.textContent='+ Adicionar missão';card.insertBefore(add,card.querySelector('#missionSave')||card.querySelector('.note')||null)}
+    add.hidden=!isAdmin;add.onclick=()=>{config.push(['Nova missão',10]);states.push(false);saveData(false);renderMissionConfig();syncDynamicMissions?.()};
+    let save=document.getElementById('missionSave');if(!save){save=document.createElement('button');save.id='missionSave';save.className='save';save.textContent='Salvar missões extras';card.append(save)}
+    save.hidden=!isAdmin;save.onclick=async()=>{saveData();await syncDynamicMissions?.();showAppToast?.('Missões salvas e sincronizadas.')};
+    let note=document.getElementById('missionNote');if(!note){note=document.createElement('p');note.id='missionNote';note.className='note';card.append(note)}
+    note.textContent=isAdmin?'Administrador: adicione, edite ou exclua missões e salve as alterações.':'Somente o administrador pode alterar as missões extras.';
+  };
+  const oldSync=window.syncCurrentState;window.syncCurrentState=async function(){if(oldSync)await oldSync();await window.syncDynamicMissions?.()};
+  window.addEventListener('load',()=>{ensureDynamic();window.loadDynamicMissions?.();});
+  setInterval(()=>{if(window.remoteReady)window.loadDynamicMissions?.()},8000);
+})();
+</script>
