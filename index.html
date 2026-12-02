@@ -180,7 +180,7 @@ supabaseClient.auth.onAuthStateChange((_event,session)=>{if(session)bootstrapRem
   const adminRefresh=setInterval(()=>{if(remoteReady){ensureScreenApps();ensureProtectedTimes();ensureMissionConfig();renderScreenApps();renderProtectedTimes();renderMissionConfig();refreshProtectedFromRemote();refreshMissionsFromRemote();clearInterval(adminRefresh)}},250);
   let remoteRefreshBusy=false;
   async function refreshSharedFamilyState(){if(!remoteReady||remoteRefreshBusy)return;remoteRefreshBusy=true;try{for(const key of ['younger','older'])await loadRemoteTasks(key,remoteChildren[key]);await loadRemoteStatuses();await loadRemoteScreens();await loadRemoteMissions();draftTasks=JSON.parse(JSON.stringify(data.tasks));render();ensureScreenApps();ensureProtectedTimes();ensureMissionConfig();renderScreenApps();renderProtectedTimes();renderMissionConfig()}catch(error){console.warn('Falha ao atualizar dados compartilhados',error)}finally{remoteRefreshBusy=false}}
-  setInterval(refreshSharedFamilyState,5000);
+  setInterval(()=>{if(Date.now()>=(window.localEditPendingUntil||0))refreshSharedFamilyState()},5000);
 </script>
 <script>
   function showAppToast(message){const toast=document.getElementById('toast');toast.textContent=message;toast.classList.add('show');setTimeout(()=>toast.classList.remove('show'),2200)}
