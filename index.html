@@ -318,3 +318,14 @@ window.addEventListener('load',()=>{
   setTimeout(()=>{const add=document.getElementById('missionAdd');if(add)add.addEventListener('click',mark);},500);
 })();
 </script>
+<script>
+(function(){
+  document.addEventListener('click',function(event){
+    const button=event.target.closest('#missionAdd,button.add');
+    if(!button||!String(button.textContent||'').includes('Adicionar missão'))return;
+    event.preventDefault();event.stopImmediatePropagation();
+    ensureDynamic();const config=data.missionConfig[current]||[],states=data.missions[current]||[];
+    config.push(['Nova missão',10]);states.push(false);window.missionDirty=true;saveData(false);renderMissionConfig();syncDynamicMissions?.();
+  },true);
+})();
+</script>
