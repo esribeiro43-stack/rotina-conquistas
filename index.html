@@ -165,4 +165,4 @@ supabaseClient.auth.onAuthStateChange((_event,session)=>{if(session)bootstrapRem
       setInterval(()=>registration.update().catch(()=>{}),60000);
     });
   }
-</script></body></html>
+</script><script>(function(){function enforceChildProfile(){if(isAdmin)return;const key=remoteChildId==='36470376-4b9d-46a9-bea7-40188d8b2bb1'?'younger':remoteChildId==='5061ec14-e446-4727-b771-55fd91d31f5d'?'older':remoteChildKey;if(!key)return;remoteChildKey=key;current=key;document.querySelectorAll('.child-switch .child').forEach(element=>element.hidden=element.dataset.child!==key)}enforceChildProfile();setInterval(enforceChildProfile,300)})();</script></body></html>
