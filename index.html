@@ -215,3 +215,19 @@ supabaseClient.auth.onAuthStateChange((_event,session)=>{if(session)bootstrapRem
     });
   }
   </script><script>(function(){const childById={'ffa25819-eeeb-4e9f-98fa-ce18621fbf4e':'younger','b725e20f-4d17-43c4-b473-f47a380afe33':'older'},childByEmail={'helobandr@gmail.com':'younger','emybandr@gmail.com':'older'};let lastSessionId='';function paintScope(key){if(!key)return;isAdmin=false;remoteRole='child';remoteChildKey=key;current=key;document.querySelectorAll('.child-switch .child').forEach(element=>{element.hidden=element.dataset.child!==key});render();document.querySelectorAll('.child-switch .child').forEach(element=>{element.hidden=element.dataset.child!==key})}async function applyChildSession(session){if(!session)return;window.__currentSession=session;const user=session.user||{},email=(user.email||'').toLowerCase();if(lastSessionId===user.id&&remoteChildKey)return;lastSessionId=user.id;let membership=null;try{const result=await supabaseClient.from('family_members').select('role,child_id').eq('user_id',user.id).maybeSingle();membership=result.data||null}catch(error){console.warn('Não foi possível identificar o perfil infantil',error)}if(membership?.role==='admin'){remoteRole='admin';isAdmin=true;remoteChildKey=null;render();return}const childId=membership?.child_id||remoteChildId;const key=childById[user.id]||childById[childId]||childByEmail[email]||((remoteChildren.younger?.id===childId)?'younger':(remoteChildren.older?.id===childId)?'older':null);if(key)paintScope(key)}supabaseClient.auth.onAuthStateChange((_event,session)=>applyChildSession(session));supabaseClient.auth.getSession().then(({data:{session}})=>applyChildSession(session));new MutationObserver(()=>{if(!isAdmin&&remoteChildKey)document.querySelectorAll('.child-switch .child').forEach(element=>{element.hidden=element.dataset.child!==remoteChildKey})}).observe(document.body,{childList:true,subtree:true})})();</script></body></html>
+<script>
+window.addEventListener('load',()=>{
+  const normalizeStatus=()=>{
+    for(const key of ['younger','older']){
+      const tasks=data.tasks?.[key]||[], old=data.status?.[key]||[];
+      data.status[key]=Array.from({length:tasks.length},(_,i)=>old[i]===true?true:old[i]===false?false:null);
+    }
+  };
+  normalizeStatus();
+  const originalRender=window.render;
+  if(originalRender&&!originalRender.__normalized){
+    const wrapped=function(){normalizeStatus();return originalRender.apply(this,arguments)};
+    wrapped.__normalized=true;window.render=wrapped;
+  }
+});
+</script>
