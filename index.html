@@ -373,3 +373,38 @@ window.ensureDynamic=function(){
   };
 })();
 </script>
+\n<script>
+(function(){
+  let editing=null,restoring=false;
+  const selector='#rewards .mission-name';
+  const fields=()=>Array.from(document.querySelectorAll(selector));
+  const isField=el=>el&&el.matches&&el.matches(selector);
+  document.addEventListener('focusin',e=>{
+    if(!isField(e.target))return;
+    editing={index:fields().indexOf(e.target),value:e.target.value};
+    window.missionDirty=true;
+  },true);
+  document.addEventListener('input',e=>{
+    if(!isField(e.target)||!editing)return;
+    editing.value=e.target.value;
+    editing.index=fields().indexOf(e.target);
+    window.missionDirty=true;
+  },true);
+  document.addEventListener('focusout',e=>{
+    if(isField(e.target))setTimeout(()=>{if(!isField(document.activeElement))editing=null},200);
+  },true);
+  const restore=()=>{
+    if(!editing||restoring)return;
+    const f=fields()[editing.index];
+    if(!f)return;
+    if(f.value!==editing.value)f.value=editing.value;
+    if(document.activeElement!==f){
+      restoring=true;
+      f.focus();
+      f.setSelectionRange(f.value.length,f.value.length);
+      restoring=false;
+    }
+  };
+  new MutationObserver(restore).observe(document.body,{childList:true,subtree:true});
+})();
+</script>
