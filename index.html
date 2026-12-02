@@ -354,11 +354,10 @@ window.ensureDynamic=function(){
 
 <script>
 (function(){
-  const original=window.renderMissionConfig;
-  window.renderMissionConfig=function(){
-    const active=document.activeElement;
-    if(active&&active.matches&&active.matches('#rewards .mission-name'))return;
-    return original?.apply(this,arguments);
-  };
+  document.addEventListener('input',function(event){
+    const field=event.target;
+    if(!field.matches||!field.matches('#rewards .mission-name'))return;
+    requestAnimationFrame(()=>{if(document.activeElement===field){const end=field.value.length;field.setSelectionRange(end,end)}});
+  },true);
 })();
 </script>
