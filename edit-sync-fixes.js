@@ -6,6 +6,11 @@
   window.markLocalEdit=markLocalEdit;
   const originalSaveAll=window.saveAll;
   if(originalSaveAll)window.saveAll=function(){document.querySelectorAll('#tasks .task-edit').forEach((field,index)=>{if(!draftTasks[current]?.[index])return;draftTasks[current][index][field.classList.contains('time-edit')?0:1]=field.value});markLocalEdit();const result=originalSaveAll();if(typeof queueRemoteSync==='function')queueRemoteSync();return result};
+  const captureTaskFields=()=>document.querySelectorAll('#tasks .task-edit').forEach((field,index)=>{if(!draftTasks[current]?.[index])return;draftTasks[current][index][field.classList.contains('time-edit')?0:1]=field.value});
+  window.saveAll=function(){if(!isAdmin)return;captureTaskFields();data.tasks=JSON.parse(JSON.stringify(draftTasks));saveData();markLocalEdit();if(typeof queueRemoteSync==='function')queueRemoteSync();render()};
+  window.addTask=function(){if(!isAdmin)return;captureTaskFields();draftTasks[current].push(['A definir','Nova tarefa']);markLocalEdit();render();setTimeout(()=>{const fields=document.querySelectorAll('#tasks .task-edit');const target=fields[fields.length-1];if(target){target.focus();target.select()}},0)};
+  const enforceAdminTaskControls=()=>{if(!isAdmin)return;document.querySelectorAll('#tasks .task-edit').forEach(field=>field.disabled=false);document.querySelectorAll('#tasks .delete,.add,.routine-save').forEach(button=>{button.hidden=false;button.disabled=false})};
+  setInterval(enforceAdminTaskControls,300);
   document.addEventListener('input',event=>{if(event.target.matches('#tasks .task-edit,#screen .screen-app-field,#screen .protected-field,#financialConfig input,#settings input'))markLocalEdit()});
   document.addEventListener('change',event=>{if(event.target.matches('#screen .screen-app-field,#screen .protected-field,#financialConfig input,#settings input'))markLocalEdit()});
   data.familySettings=data.familySettings||{homeworkTime:'17:00',monthlyMax:30};
