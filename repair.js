@@ -9,5 +9,5 @@
   window.saveAll=function(){const fields=[...document.querySelectorAll('#tasks .task-edit')];fields.forEach((field,index)=>{const row=Math.floor(index/2),col=index%2;if(draftTasks[current]?.[row])draftTasks[current][row][col]=field.value});data.tasks=JSON.parse(JSON.stringify(draftTasks));saveData();render();queuedSync()};
   window.addTask=function(){draftTasks[current]=draftTasks[current]||[];draftTasks[current].push(['A definir','Nova tarefa']);data.tasks=JSON.parse(JSON.stringify(draftTasks));data.status[current].push(null);saveData(false);render();setTimeout(()=>document.querySelector('#tasks .description-edit:last-of-type')?.focus(),0)};
   window.removeTask=function(i){if(!isAdmin||!confirm('Remover esta tarefa?'))return;draftTasks[current].splice(i,1);data.status[current].splice(i,1);data.tasks=JSON.parse(JSON.stringify(draftTasks));saveData();render();queuedSync()};
-  window.addEventListener('load',()=>setTimeout(()=>{normalize();render()},1200));
+  window.addEventListener('load',()=>setTimeout(()=>{normalize();syncCurrentState=canonicalSync;queueRemoteSync=queuedSync;setTaskStatus=window.setTaskStatus;saveAll=window.saveAll;addTask=window.addTask;removeTask=window.removeTask;render()},1200));
 })();
