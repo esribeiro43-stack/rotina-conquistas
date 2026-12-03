@@ -1,15 +1,13 @@
-const CACHE_NAME = 'rotina-conquistas-v27';
-const APP_SHELL = ['./','./index.html','./Rotinas_Conquistas.html','./edit-sync-fixes.js','./manifest.webmanifest','./icon-192.svg','./icon-512.svg'];
+const CACHE_NAME = 'rotina-conquistas-v28';
+const APP_SHELL = ['./','./index.html','./repair.js','./Rotinas_Conquistas.html','./edit-sync-fixes.js','./manifest.webmanifest','./icon-192.svg','./icon-512.svg'];
 self.addEventListener('message', event => {
   if (event.data?.type === 'SKIP_WAITING') self.skipWaiting();
 });
-
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)));
   self.skipWaiting();
 });
-
 
 self.addEventListener('activate', event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(
@@ -17,7 +15,6 @@ self.addEventListener('activate', event => {
   )));
   self.clients.claim();
 });
-
 
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
@@ -29,4 +26,3 @@ self.addEventListener('fetch', event => {
     }).catch(() => caches.match(event.request).then(response => response || caches.match('./index.html')))
   );
 });
-
