@@ -1,5 +1,5 @@
-const CACHE_NAME = 'rotina-conquistas-v28';
-const APP_SHELL = ['./','./index.html','./repair.js','./Rotinas_Conquistas.html','./edit-sync-fixes.js','./manifest.webmanifest','./icon-192.svg','./icon-512.svg'];
+const CACHE_NAME = 'rotina-conquistas-v29';
+const APP_SHELL = ['./','./index.html','./repair.js','./mission-controls.js','./Rotinas_Conquistas.html','./edit-sync-fixes.js','./manifest.webmanifest','./icon-192.svg','./icon-512.svg'];
 self.addEventListener('message', event => {
   if (event.data?.type === 'SKIP_WAITING') self.skipWaiting();
 });
